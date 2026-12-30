@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>御剑太虚 · Sword Odyssey</title>
+    <script type="module" crossorigin src="./assets/index-OtIw-ySJ.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-Dl2s8vQY.js">
+    <link rel="modulepreload" crossorigin href="./assets/jolt-BN1xbxd-.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-DaUBRX8T.css">
+  </head>
+  <body data-phase="loading" data-view="chase" data-comfort="cinema">
+    <canvas id="scene"></canvas>
+
+    <!-- 顶部极简控制角标 -->
+    <div id="topbar">
+      <span id="act-tag">破云凌峰</span>
+      <span id="distance-tag">0 / 3400 m</span>
+      <div class="bar-actions">
+        <button id="btn-orbit" title="锁定当前环绕角或自动回正 (F)">自动回正 · F</button>
+        <button id="btn-view" title="切换追视/剑锋视角 (V)">追视 · V</button>
+        <button id="btn-comfort" title="切换电影极限/舒适档 (C)">极限 · C</button>
+        <button id="btn-mute" title="静音开关 (M)">音 · M</button>
+      </div>
+    </div>
+
+    <!-- 右下角极简竞速仪表（98% 视野留给山河与太虚穹顶） -->
+    <aside id="cluster">
+      <div class="speed-readout">
+        <strong id="speed-val">86</strong>
+        <span>KM/H</span>
+      </div>
+      <div class="qi-meter">
+        <div class="qi-track"><div id="qi-fill"></div></div>
+        <span id="state-tag">御剑巡航</span>
+      </div>
+      <div class="time-row" id="time-val">00:00.00</div>
+    </aside>
+
+    <!-- 中央轻提示（穿云 / 长虹破境 / 剑气召回） -->
+    <div id="callout" aria-live="polite"></div>
+
+    <!-- 首页标题覆盖（直接叠加在活着的实时 3D 画面上，支持初级/中级双试炼场切换） -->
+    <main id="overlay-home">
+      <div class="hero-card">
+        <div class="eyebrow" id="home-eyebrow">初级试炼 · 六幕山海三千四百米</div>
+        <h1>御剑太虚</h1>
+        <p class="sub" id="home-sub">
+          破云凌峰 · 悬瀑鹤谷 · 赤壁一线天<br>锁链浮峰 · 苍松海崖 · 御剑登舟
+        </p>
+        <div class="course-picker" role="tablist" aria-label="试炼场选择">
+          <button
+            type="button"
+            id="btn-course-classic"
+            class="course-tab active"
+            data-course="classic"
+            role="tab"
+            aria-selected="true"
+          >
+            <span class="course-tier">初级试炼</span>
+            <strong>山海游历道</strong>
+            <small>3.4 km · 仙山赏景与基础控剑 · 86–281 km/h</small>
+          </button>
+          <button
+            type="button"
+            id="btn-course-plunge"
+            class="course-tab"
+            data-course="plunge"
+            role="tab"
+            aria-selected="false"
+          >
+            <span class="course-tier">中级试炼</span>
+            <strong>绝壁天坠道</strong>
+            <small>3.1 km · 翼装式垂直破云 · 穿瀑刀缝冰渊雷云 · 130–320 km/h</small>
+          </button>
+        </div>
+        <button id="btn-start" class="primary-btn" disabled>凝聚灵力与物理引擎…</button>
+        <div class="keys-hint">
+          <span><kbd>W</kbd> 催剑提速</span>
+          <span><kbd>S</kbd> 减速</span>
+          <span><kbd>A</kbd><kbd>D</kbd> 转向 · 按住 S 斩风切弯</span>
+          <span><kbd>Shift</kbd> 长虹破境</span>
+          <span><kbd>Space</kbd> 踏气腾跃</span>
+          <span><kbd>V</kbd> 剑锋视角</span>
+          <span><kbd>Q</kbd><kbd>E</kbd> 或鼠标拖拽环绕</span>
+          <span><kbd>F</kbd> 锁定视角</span>
+          <span><kbd>P</kbd> 暂停</span>
+          <span><kbd>R</kbd> 瞬时重开</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- 冲线 / 暂停极简面板 -->
+    <section id="overlay-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+      <div class="modal-card">
+        <div class="eyebrow" id="modal-eyebrow">御剑登舟 · 试炼完成</div>
+        <h2 id="modal-title">御剑登舟</h2>
+        <div class="modal-stats" id="modal-stats"></div>
+        <div class="modal-actions">
+          <button id="btn-modal-primary" class="primary-btn">再飞一趟 (R)</button>
+          <button id="btn-modal-home" class="ghost-btn">返回山门</button>
+        </div>
+      </div>
+    </section>
+
+  </body>
+</html>
