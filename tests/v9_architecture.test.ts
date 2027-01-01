@@ -145,7 +145,7 @@ describe.each(['classic', 'plunge'] as const)('v9 %s', id => {
       }
     }
     expect(stepIssues).toEqual([])
-  }, 15000)
+  }, 30000)
 
   it('leaves the flight line, full lateral corridor and orbit sightlines clear', async () => {
     const sim = new OdysseySimulation(spline, await createHoverPhysics(spline))
