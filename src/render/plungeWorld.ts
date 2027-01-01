@@ -1,4 +1,5 @@
 import { buildBoundaryWindRibbons } from './boundaryGuides'
+import { buildXianxiaArchitecture } from './xianxiaArchitecture'
 import * as T from 'three'
 import { obstacleGeometry } from '../core/obstacles'
 import { smoothstep, type Spline3D } from '../core/spline3d'
@@ -340,6 +341,12 @@ function buildBayAndHorizon(root: T.Group, spline: Spline3D, sea: number, tex: P
     ;(pk.chain ? act5Group : root).add(g)
   }
 
+  const updateArchitecture = buildXianxiaArchitecture(act5Group, spline, peaks.filter(pk => pk.chain).map(pk => ({
+    pos: pk.pos,
+    radius: pk.rad,
+    inward: spline.toWorld(pk.s).sub(pk.pos).setY(0).normalize(),
+  })))
+
   // Overhead crossing iron chains linking the Act 5 floating peaks well above the flight corridor!
   const linkGeo = new T.TorusGeometry(0.68, 0.19, 8, 14)
   linkGeo.rotateY(Math.PI * 0.5)
@@ -381,8 +388,9 @@ function buildBayAndHorizon(root: T.Group, spline: Spline3D, sea: number, tex: P
   act5Group.add(chainInst)
 
   shapes.forEach((g) => g.dispose())
-  return (s: number) => {
+  return (s: number, eye: T.Vector3) => {
     const showArk = s > spline.spec.ark.deck - 1050
+    updateArchitecture(eye)
     arkVisibleUniform.value = showArk ? 1 : 0
     act5Group.visible = s > 1700
   }
@@ -732,7 +740,7 @@ export function buildPlungeWorld(scene: T.Scene, spline: Spline3D, tex: PBRTextu
       bay.visible = s < 420
       curtain.visible = s > 350 && s < 1350
       iceGroup.visible = s > 1250 && s < 2650
-      updateBayAndPeaks(s)
+      updateBayAndPeaks(s, camera.position)
       updateLightning(time, s)
       updateGuide(time, s)
       updateArk(time, s)

@@ -13,6 +13,8 @@ declare global {
     __ODYSSEY__?: {
       selectCourse: (id: CourseId) => Promise<void>
       getCourseId: () => CourseId
+      setQualityScale: (q?: number) => void
+      getRenderStats: () => ReturnType<SceneController['getRenderStats']>
       teleport: (s: number, speed?: number) => void
       setOrbit: (yawRad: number, pitchRad: number) => void
       setView: (v: CameraView) => void
@@ -195,6 +197,8 @@ async function boot() {
 
     window.__ODYSSEY__ = {
       selectCourse,
+      setQualityScale: (q) => scene.setQualityScale(q),
+      getRenderStats: () => scene.getRenderStats(),
       getCourseId() {
         return courseId
       },

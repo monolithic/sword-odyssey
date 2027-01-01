@@ -9,7 +9,41 @@ import type { PBRTextureSet } from './pbrTextures'
 import { CinematicPostPipeline } from './postProcess'
 import { buildOdysseyWorld, createPhysicalSkyDome, type WorldHandles } from './worldBuilder'
 
+/** Smooth RAF intervals, then resize in small, infrequent steps. Reallocating
+ * all HDR, depth, bloom and cloud targets on every frame would itself cause stalls. */
+export class ResolutionScaler {
+  private scale = 1
+  private averageMs = 1000 / 60
+  private streak = 0
+  private fixed = false
+
+  get quality() {
+    return this.scale
+  }
+
+  setQualityScale(q?: number) {
+    if (q !== undefined && !Number.isFinite(q)) return
+    this.fixed = q !== undefined
+    if (q !== undefined) this.scale = T.MathUtils.clamp(q, 0.7, 1)
+    this.streak = 0
+    this.averageMs = 1000 / 60
+  }
+
+  sample(frameMs: number) {
+    if (this.fixed || !Number.isFinite(frameMs) || frameMs <= 0) return
+    this.averageMs += (Math.min(80, frameMs) - this.averageMs) * 0.12
+    if (this.averageMs > 21) this.streak = Math.min(0, this.streak) - 1
+    else if (this.averageMs < 17.6) this.streak = Math.max(0, this.streak) + 1
+    else this.streak = 0
+    if (this.streak <= -12 || this.streak >= 60) {
+      this.scale = T.MathUtils.clamp(this.scale + (this.streak < 0 ? -0.05 : 0.025), 0.7, 1)
+      this.streak = 0
+    }
+  }
+}
+
 export class SceneController {
+  private resolution = new ResolutionScaler()
   private renderer: T.WebGLRenderer
   private scene = new T.Scene()
   private disposed = false
@@ -23,6 +57,7 @@ export class SceneController {
   private swordLight: T.PointLight
   private width = 0
   private height = 0
+  private renderedQuality = 1
 
   // Pre-allocated color & sample scratch objects (zero per-frame GC allocation!)
   private curFogColor = new T.Color(0xabc0d3)
@@ -43,6 +78,7 @@ export class SceneController {
     const context = canvas.getContext('webgl2', { antialias: false, powerPreference: 'high-performance' })
     if (!context) throw new Error('WebGL 2 unavailable')
     this.renderer = new T.WebGLRenderer({ canvas, context, powerPreference: 'high-performance' })
+    this.renderer.info.autoReset = false
     this.renderer.outputColorSpace = T.LinearSRGBColorSpace // ACES + sRGB handled in post shader
     this.renderer.toneMapping = T.NoToneMapping
     // Real-time soft shadows (tree shadows sweeping across the meadow & cultivator shadow!)
@@ -145,16 +181,17 @@ export class SceneController {
   }
 
   render(snap: SimSnapshot, events: SimEvent[], view: CameraView, comfort: ComfortMode, dt: number, _time: number) {
-    const dpr = Math.min(1.25, window.devicePixelRatio || 1)
+    if (snap.phase !== 'paused') this.resolution.sample(dt * 1000)
+    this.renderedQuality = this.resolution.quality
+    const dpr = Math.min(1.25, window.devicePixelRatio || 1) * this.renderedQuality
     const w = Math.max(1, window.innerWidth)
     const h = Math.max(1, window.innerHeight)
-    const rw = Math.floor(w * dpr)
-    const rh = Math.floor(h * dpr)
+    const rw = Math.max(1, Math.floor(w * dpr))
+    const rh = Math.max(1, Math.floor(h * dpr))
     if (rw !== this.width || rh !== this.height) {
       this.width = rw
       this.height = rh
-      this.renderer.setSize(w, h, false)
-      this.renderer.setPixelRatio(dpr)
+      this.renderer.setSize(rw, rh, false)
       this.post.resize(rw, rh)
     }
 
@@ -214,6 +251,8 @@ export class SceneController {
     this.cultivator.update(snap, this.spline, view, events, effDt, worldUniforms.uTime.value)
     this.world.update(this.cameraRig.camera, worldUniforms.uTime.value, snap.s)
 
+    // Aggregate the entire frame, including shadows and all post passes.
+    this.renderer.info.reset()
     this.post.render(
       this.renderer,
       this.scene,
@@ -224,6 +263,28 @@ export class SceneController {
       this.cloudMute,
       effDt,
     )
+  }
+
+  setQualityScale(q?: number) {
+    this.resolution.setQualityScale(q)
+  }
+
+  getRenderStats() {
+    const gl = this.renderer.getContext()
+    const contextLost = this.disposed || gl.isContextLost()
+    const { render, memory } = this.renderer.info
+    return {
+      drawCalls: contextLost ? 0 : render.calls,
+      triangles: contextLost ? 0 : render.triangles,
+      quality: this.resolution.quality,
+      renderedQuality: this.renderedQuality,
+      glError: contextLost ? gl.CONTEXT_LOST_WEBGL : gl.getError(),
+      contextLost,
+      valid: !contextLost,
+      courseId: this.spline.spec.courseId,
+      geometries: contextLost ? 0 : memory.geometries,
+      textures: contextLost ? 0 : memory.textures,
+    }
   }
 
   resetCamera() {

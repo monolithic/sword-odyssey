@@ -41,3 +41,23 @@
 - [x] **V8-T02** 改造 `simulation.ts` 与 `hud.ts`：彻底取消途中 `off_corridor` 与 `stall` 倒退「剑气召回」（改极罕见卡滞为静默前向微推脱困），仅保留终点落海「重跃登舟」兜底
 - [x] **V8-T03** 新增纯程序化 `src/render/boundaryGuides.ts`（「护道流风」可见边界气流带，接入世界曲率与 `uSwordPos` 近距高亮预警），挂载至初级 `worldBuilder.ts` 与中级 `plungeWorld.ts` 并在 `dispose()` 完整释放
 - [x] **V8-T04** 更新全量测试（新增 `tests/v8_boundaries.test.ts` 并对齐旧召回断言：验证全程 0 途中召回、贴外边界物理碰撞一路前行、主动切弯显著快于纯按 W 撞墙、可见边界零中心遮挡与完整释放），跑通 `typecheck + test + build` + Playwright 实拍验证（0 控制台/Shader 报错），经独立「老法师」验收放行并刷新 `http://localhost:4174/`（126/126 全绿，零 P0/P1 正式签字放行）
+
+## 阶段一 v9：借鉴 CALDERA 程序化仙门建筑群 + 动态分辨率稳帧 + 固定机位视觉审计闭环
+- [x] **V9-T01 — 建立固定机位无头视觉审计脚本并拍摄改动前 `pass-01` 基准图**（`scripts/audit.mjs`、`package.json`）：
+  - 遵循 `AGENTS.md` 与 `procedural-webgl2-world` / `3d-scene-directing` 规范，基于 `window.__ODYSSEY__` 固定赛道进度与机位拍摄 6 张全分辨率高清基准图（`audit/pass-01/`：Classic 破云凌峰、Classic 悬瀑鹤谷、Classic 锁链浮峰、Classic 苍松海崖与飞舟、Plunge 湿壁巨瀑、Plunge 雷云登舟）并输出 `report.json`（含 `errors`、`glError`、drawCalls、triangles、渲染质量）。
+- [x] **V9-T02 — 纯程序化「绝壁仙门建筑与暖灯火群」系统**（`src/render/xianxiaArchitecture.ts`、`src/render/worldBuilder.ts`、`src/render/plungeWorld.ts`）：
+  - 借鉴 CALDERA 的纯代码几何构造器 + `InstancedMesh` 合批 + 向下深基础裙脚（零悬空、零外部 `.glb`/贴图、严格遵循 `CONTEXT.md` 写实美学，禁用卡通球树）：
+    1. 悬崖飞檐阁楼（深色石砌台基裙脚、朱红立柱、黛青双层起翘飞檐、暖金发光窗棂/灯笼）；
+    2. 盘山石阶与青铜玉饰山门牌坊（挂靠于两侧陡崖与浮空仙山外缘，严格位于飞行走廊与 `outerBoundary` 之外，Raycaster 零中心遮挡）；
+    3. 全量接入 `applyWorldCurvature` 世界曲率与 HDR 发光材质（与现有 Bloom 联动），整套系统新增 Draw Calls `<= 12`，并在 `world.dispose()` 100% 释放所有几何体与材质。
+- [x] **V9-T03 — 动态分辨率稳帧与渲染遥测**（`src/render/sceneController.ts`、`src/main.ts`）：
+  - 移植 CALDERA 的平滑动态分辨率缩放器（`quality ∈ [0.7, 1.0]`，帧耗时持续超 21ms 自动下调、稳定 <17.6ms 缓慢恢复，避免重度体积云场景核显掉帧），并在 `window.__ODYSSEY__.getRenderStats()` 暴露 drawCalls、triangles、quality、glError 供审计脚本校验。
+- [x] **V9-T04 — 补齐回归测试与 `pass-02` 同机位对比验收**（`tests/v9_architecture.test.ts`）：
+  - 覆盖程序化仙门建筑几何完整性（无 NaN、有效法线）、飞行走廊与相机 Raycaster 零遮挡、双试炼场反复热切换 `dispose()` 零泄漏、动态分辨率边界；
+  - 跑通 `npm run typecheck`、`npm test`（全部 126+ 单测全绿）、`npm run build`，并在完全相同 6 个机位拍摄 `audit/pass-02/` 与 `pass-01` 做视觉对比验收。
+- [x] **V9-T05 — 老法师复审修复与 `pass-03` 终审回归**（`B-P01`, `B-I01`, `B-I02`, `B-S01`）：
+  - `B-P01`：`s=2972` 右侧阁楼外移至 `distance=46`，并在 `tests/v9_architecture.test.ts` 新增双侧贴外边界（`±outerBoundary`）追视环绕射线回归（零遮挡）。
+  - `B-I01`：石阶基座加深至 `18m`，`buildXianxiaArchitecture` 按真实 `odyssey-triplanar` 岩面 Raycaster 落座并校验全部 16 级踏面净空与支承（零埋岩、零悬空）。
+  - `B-I02`：`scripts/audit.mjs` 新增 Classic 剑锋视角（`07-classic-blade.png`）、16 帧实时飞行动态检查（`maxMotionFrameMs = 5.3 ms`）与 3 档动态缩放实测。
+  - `B-S01`：`getRenderStats()` 补齐 `renderedQuality`、`contextLost`、`valid` 字段，上下文丢失时清零陈旧计数。
+  - 全量 `npm run typecheck`、`npm test`（139/139 全绿）、`npm run build`、`AUDIT_PASS=pass-03 npm run audit` 全部通过（`errors: []`, `glError: 0`）。

@@ -1,4 +1,5 @@
 import { buildBoundaryWindRibbons } from './boundaryGuides'
+import { buildXianxiaArchitecture } from './xianxiaArchitecture'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { buildLandscape, plungeSites, vergeDrop, type FloatingPeakAnchor } from './landscape'
 import { buildPlungeWorld } from './plungeWorld'
@@ -879,6 +880,7 @@ export function buildOdysseyWorld(scene: T.Scene, spline: Spline3D, tex: PBRText
   scene.add(root, skyDome)
   buildBoundaryWindRibbons(root, spline)
   const floatingPeaks = buildLandscape(root, spline, tex)
+  const updateArchitecture = buildXianxiaArchitecture(root, spline, floatingPeaks)
   const firs = forest(root, spline, tex, floatingPeaks)
   const falls = waterfalls(root, spline, floatingPeaks)
   const guide = spiritCraneGuide(root, spline)
@@ -969,6 +971,7 @@ void main(){
     update(camera, time, s) {
       skyDome.position.copy(camera.position)
       chains.visible = s > 1040 && s < 3020
+      updateArchitecture(camera.position)
       falls.visible = s > 0 && s < 1840
       firs.update(s)
       guide(time, s)
